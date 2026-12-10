@@ -1,6 +1,12 @@
 import { getRequestHost } from "@tanstack/react-start/server";
 
-import { LICENSE_FALLBACK, normalizeHost, verifyGrant, type GrantMode } from "@/lib/license-token";
+import {
+  isLicenseConfigured,
+  LICENSE_FALLBACK,
+  normalizeHost,
+  verifyGrant,
+  type GrantMode,
+} from "@/lib/license-token";
 import { getTurso } from "./client";
 
 export { LICENSE_FALLBACK, normalizeHost, verifyGrant } from "@/lib/license-token";
@@ -10,8 +16,10 @@ export type LicenseState = {
   licensed: boolean;
   domain: string;
   mode?: GrantMode | "disabled";
-  key?: string;
+
   reason?: "missing" | "domain" | "expired" | "bad_signature";
+  message: string;
+  graceDaysLeft?: number;
   demoMode: boolean;
 };
 
@@ -82,31 +90,76 @@ export async function writeDemoMode(enabled: boolean): Promise<void> {
   demoCache = { value: enabled, at: Date.now() };
 }
 
+function messageFor(reason: LicenseState["reason"], graceDaysLeft?: number): string {
+  if (graceDaysLeft !== undefined) {
+    return (
+      "License grace period: " +
+      graceDaysLeft +
+      " day" +
+      (graceDaysLeft === 1 ? "" : "s") +
+      " remain. Renew to keep editing and checkout available."
+    );
+  }
+  switch (reason) {
+    case "missing":
+      return "Demo store: activate your license to unlock editing and checkout.";
+    case "domain":
+      return "This license belongs to another domain. Activate it for this domain to unlock editing and checkout.";
+    case "expired":
+      return "This license has expired. Renew it to unlock editing and checkout.";
+    case "bad_signature":
+      return "This license is not valid for this store. Activate a valid license to unlock editing and checkout.";
+    default:
+      return "";
+  }
+}
+
 export async function currentLicense(): Promise<LicenseState> {
   const domain = normalizeHost(getRequestHost());
-  const demoMode = await readDemoMode();
-
-  if (process.env["LICENSE_DISABLED"] === "1") {
-    return { licensed: true, domain, mode: "disabled", demoMode };
+  if (process.env["LICENSE_DISABLED"] === "1" || !isLicenseConfigured(process.env)) {
+    return { licensed: true, domain, mode: "disabled", message: "", demoMode: false };
   }
 
+  const demoMode = await readDemoMode();
+  const configuredGraceDays = Number(process.env["LICENSE_GRACE_DAYS"] ?? 14);
+  const graceDays = Number.isFinite(configuredGraceDays)
+    ? Math.min(365, Math.max(0, configuredGraceDays))
+    : 14;
   const token = await readGrant();
-  if (!token) return { licensed: false, domain, reason: "missing", demoMode };
+  if (!token) {
+    const reason = "missing" as const;
+    return { licensed: false, domain, reason, message: messageFor(reason), demoMode };
+  }
 
-  const result = await verifyGrant(token, domain, licenseConfig().publicKey);
-  if (!result.ok) return { licensed: false, domain, reason: result.reason, demoMode };
+  const result = await verifyGrant(token, domain, licenseConfig().publicKey, graceDays);
+  if (!result.ok) {
+    return {
+      licensed: false,
+      domain,
+      reason: result.reason,
+      message: messageFor(result.reason),
+      demoMode,
+    };
+  }
 
+  const graceDaysLeft = result.graceDaysLeft;
   return {
     licensed: true,
     domain,
     mode: result.payload.mode,
-    key: result.payload.key,
+
+    message: messageFor(undefined, graceDaysLeft),
+    graceDaysLeft,
     demoMode,
   };
 }
 
-export async function assertLicensedRequest(): Promise<void> {
-  if (process.env["LICENSE_DISABLED"] === "1") return;
+export async function assertCheckoutOpen(): Promise<void> {
   const state = await currentLicense();
-  if (!state.licensed) throw new Error("Unlicensed");
+  if (!state.licensed) throw new Error("This is a demo store, so checkout is closed.");
+}
+
+export async function assertLicensedRequest(): Promise<void> {
+  const state = await currentLicense();
+  if (!state.licensed) throw new Error(state.message);
 }
