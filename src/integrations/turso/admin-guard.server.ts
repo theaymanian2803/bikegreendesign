@@ -30,14 +30,15 @@ export async function assertAdminAccess(userId: number): Promise<void> {
 
   const readOnly = method === "GET" || method === "HEAD";
   let licensed = true;
+  let licenseMessage = "";
   if (!readOnly && isAdmin) {
     const { currentLicense } = await import("./license.server");
-    licensed = (await currentLicense()).licensed;
+    const license = await currentLicense();
+    licensed = license.licensed;
+    licenseMessage = license.message;
   }
 
   const decision = decideAdminAccess({ isAdmin, method, licensed });
   if (decision === "forbidden") throw new Error("Forbidden: admin role required");
-  if (decision === "activate") {
-    throw new Error("Preview mode: activate your license to add or edit anything.");
-  }
+  if (decision === "activate") throw new Error(licenseMessage);
 }

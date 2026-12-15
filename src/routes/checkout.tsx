@@ -35,12 +35,18 @@ export const Route = createFileRoute("/checkout")({
 const checkoutSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(60),
   lastName: z.string().trim().min(1, "Last name is required").max(60),
-  email: z.string().trim().email("Enter a valid email address").max(255),
+  email: z
+    .string()
+    .trim()
+    .max(255)
+    .refine(
+      (value) => value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+      "Enter a valid email address",
+    ),
   phone: z.string().trim().min(6, "Enter a valid phone number").max(30),
   address: z.string().trim().min(1, "Street address is required").max(200),
   city: z.string().trim().min(1, "City is required").max(80),
   postcode: z.string().trim().min(3, "Postal code is required").max(20),
-  country: z.string().trim().min(1, "Country is required").max(80),
   notes: z.string().trim().max(500).optional(),
 });
 
@@ -49,12 +55,11 @@ type FieldName = keyof z.infer<typeof checkoutSchema>;
 const fields: { name: FieldName; label: string; type?: string; full?: boolean }[] = [
   { name: "firstName", label: "First name" },
   { name: "lastName", label: "Last name" },
-  { name: "email", label: "Email address", type: "email" },
+  { name: "email", label: "Email (optional)", type: "email" },
   { name: "phone", label: "Phone number", type: "tel" },
   { name: "address", label: "Street address", full: true },
   { name: "city", label: "City" },
   { name: "postcode", label: "Postal code" },
-  { name: "country", label: "Country" },
 ];
 
 function CheckoutPage() {
@@ -143,8 +148,16 @@ function CheckoutPage() {
             <p className="site-eyebrow mt-6">You’re all set</p>
             <h2 className="mt-4 text-xl text-ink">Thank you, your order is placed!</h2>
             <p className="mt-2 text-xs text-muted-foreground">
-              Order <span className="font-bold text-ink">{order.id}</span> — a confirmation was sent
-              to {order.email}. Our workshop crew will pack and ship it within 24 hours.
+              Order <span className="font-bold text-ink">{order.id}</span>
+              {order.email ? (
+                <>
+                  {" "}
+                  — a confirmation was sent to {order.email}. Our workshop crew will pack and ship
+                  it within 24 hours.
+                </>
+              ) : (
+                <> — our workshop crew will pack and ship it within 24 hours.</>
+              )}
             </p>
             <p className="mt-4 text-lg font-bold text-primary">${order.total.toFixed(2)}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">

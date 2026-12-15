@@ -1,14 +1,16 @@
 import { useMemo } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
-import { Grid2x2, List, Plus } from "lucide-react";
+import { Grid2x2, List } from "lucide-react";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { ProductCard } from "@/components/site/ProductCard";
 import { NewsletterForm } from "@/components/site/NewsletterForm";
 import { listCatalogCategories, listCatalogProducts } from "@/integrations/turso/catalog.functions";
 import type { CatalogCategory, CatalogProduct } from "@/lib/catalog";
-import { filterByCategory } from "@/lib/catalog-filters";
+import { catalogPriceBuckets, filterCatalogFacets } from "@/lib/catalog-filters";
+import { ShopFilters, type ShopFilterPatch } from "@/components/site/ShopFilters";
+import { useFavorites } from "@/lib/favorites";
 import { safeLoad } from "@/lib/safe-load";
 import shopBanner from "@/assets/cta-road.jpg";
 import cityRide from "@/assets/service-test.jpg";
@@ -20,11 +22,13 @@ import categoryRoadRide from "@/assets/cta-road.jpg";
 
 const categoryImages = [categoryBlueBike, categoryRedBike, categorySnowBike, categoryRoadRide];
 
-const sideMenu = ["Bicycles", "Accessories", "Apparel", "Components", "Services"];
-
 const shopSearchSchema = z.object({
   q: z.string().optional(),
   category: z.string().optional(),
+  brand: z.string().optional(),
+  colors: z.string().optional(),
+  price: z.string().optional(),
+  saved: z.enum(["only"]).optional(),
   sort: z.enum(["relevance", "price-asc", "price-desc", "name-asc"]).optional(),
 });
 
@@ -57,11 +61,24 @@ export const Route = createFileRoute("/shop")({
 
 function ShopPage() {
   const { products, categories } = Route.useLoaderData();
-  const { q, category, sort } = Route.useSearch();
+  const { q, category, brand, colors, price, saved, sort } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
+  const { items: savedProducts } = useFavorites();
+
+  const selectedBrands = useMemo(() => (brand ? brand.split(",").filter(Boolean) : []), [brand]);
+  const selectedColors = useMemo(() => (colors ? colors.split(",").filter(Boolean) : []), [colors]);
+  const savedIds = useMemo(() => savedProducts.map((item) => item.id), [savedProducts]);
+  const savedOnly = saved === "only";
 
   const visible = useMemo(() => {
-    let list = filterByCategory(products, category);
+    let list = filterCatalogFacets(products, {
+      category,
+      brands: selectedBrands,
+      colors: selectedColors,
+      price,
+      savedIds,
+      savedOnly,
+    });
     if (q) {
       const needle = q.toLowerCase();
       list = list.filter(
@@ -73,12 +90,36 @@ function ShopPage() {
     if (sort === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
     if (sort === "name-asc") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     return list;
-  }, [products, category, sort, q]);
+  }, [products, category, selectedBrands, selectedColors, price, savedIds, savedOnly, sort, q]);
 
-  const brands = useMemo(
-    () => Array.from(new Set(products.map((p) => p.brand).filter(Boolean))) as string[],
-    [products],
-  );
+  function patchFilters(patch: ShopFilterPatch) {
+    void navigate({
+      search: (previous) => {
+        const next = { ...previous };
+        if (patch.category !== undefined) {
+          if (patch.category) next.category = patch.category;
+          else delete next.category;
+        }
+        if (patch.brands !== undefined) {
+          if (patch.brands.length) next.brand = patch.brands.join(",");
+          else delete next.brand;
+        }
+        if (patch.colors !== undefined) {
+          if (patch.colors.length) next.colors = patch.colors.join(",");
+          else delete next.colors;
+        }
+        if (patch.price !== undefined) {
+          if (patch.price) next.price = patch.price;
+          else delete next.price;
+        }
+        if (patch.savedOnly !== undefined) {
+          if (patch.savedOnly) next.saved = "only";
+          else delete next.saved;
+        }
+        return next;
+      },
+    });
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -108,82 +149,7 @@ function ShopPage() {
         </div>
       </section>
 
-      <main className="site-container grid gap-8 py-10 lg:grid-cols-[230px_1fr] lg:py-14">
-        {/* Sidebar */}
-        <aside className="order-2 space-y-8 lg:sticky lg:top-8 lg:order-1 lg:self-start">
-          <div>
-            <h2 className="border-b border-border pb-3 text-[11px] font-bold uppercase tracking-[.15em] text-ink">
-              Shop the range
-            </h2>
-            <ul className="mt-2">
-              {sideMenu.map((item) => (
-                <li
-                  key={item}
-                  className="flex items-center justify-between border-b border-border/70 py-3 text-xs text-muted-foreground"
-                >
-                  {item}
-                  <Plus className="size-3 text-primary" />
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h2 className="border-b border-border pb-3 text-[11px] font-bold uppercase tracking-[.15em] text-ink">
-              Narrow your search
-            </h2>
-            <div className="mt-4 space-y-6">
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wide text-ink">Categories</h3>
-                <ul className="mt-2 space-y-1.5">
-                  <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Link
-                      to="/shop"
-                      search={(prev) => ({ ...prev, category: undefined })}
-                      className={category ? "hover:text-primary" : "font-bold text-ink"}
-                    >
-                      Everything ({products.length})
-                    </Link>
-                  </li>
-                  {categories.map((c) => (
-                    <li
-                      key={c.id}
-                      className="flex items-center gap-2 text-xs text-muted-foreground"
-                    >
-                      <Link
-                        to="/shop"
-                        search={(prev) => ({ ...prev, category: c.slug })}
-                        className={
-                          category === c.slug ? "font-bold text-ink" : "hover:text-primary"
-                        }
-                      >
-                        {c.name} ({c.count})
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {brands.length ? (
-                <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wide text-ink">Brands</h3>
-                  <ul className="mt-2 space-y-1.5">
-                    {brands.map((brand) => (
-                      <li
-                        key={brand}
-                        className="flex items-center gap-2 text-xs text-muted-foreground"
-                      >
-                        <input type="checkbox" className="size-3 accent-primary" readOnly />
-                        {brand}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </aside>
-
+      <main className="site-container py-10 lg:py-14">
         {/* Listing */}
         <div className="order-1 min-w-0 lg:order-2">
           <p className="max-w-3xl text-sm leading-7 text-muted-foreground">
@@ -218,6 +184,127 @@ function ShopPage() {
               </Link>
             ))}
           </div>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <ShopFilters
+              categories={categories}
+              products={products}
+              category={category}
+              brands={selectedBrands}
+              colors={selectedColors}
+              price={price}
+              savedOnly={savedOnly}
+              savedCount={savedIds.length}
+              resultCount={visible.length}
+              onChange={patchFilters}
+            />
+            <div
+              className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1"
+              aria-label="Shop categories"
+            >
+              <button
+                type="button"
+                aria-pressed={!category}
+                onClick={() => patchFilters({ category: "" })}
+                className={
+                  "min-h-10 shrink-0 border px-3 text-[11px] font-bold uppercase tracking-wide " +
+                  (!category
+                    ? "border-secondary bg-secondary text-secondary-foreground"
+                    : "border-border text-ink hover:border-primary")
+                }
+              >
+                All items
+              </button>
+              {categories
+                .filter((item) => item.count > 0)
+                .map((item) => (
+                  <Link
+                    key={item.id}
+                    to="/shop"
+                    search={(previous) => ({ ...previous, category: item.slug })}
+                    aria-current={category === item.slug ? "page" : undefined}
+                    className={
+                      "flex min-h-10 shrink-0 items-center border px-3 text-[11px] font-bold uppercase tracking-wide " +
+                      (category === item.slug
+                        ? "border-secondary bg-secondary text-secondary-foreground"
+                        : "border-border text-ink hover:border-primary")
+                    }
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+            </div>
+          </div>
+
+          {selectedBrands.length > 0 || selectedColors.length > 0 || price || savedOnly ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Active filters">
+              {selectedBrands.map((selectedBrand) => (
+                <button
+                  key={selectedBrand}
+                  type="button"
+                  onClick={() =>
+                    patchFilters({
+                      brands: selectedBrands.filter((item) => item !== selectedBrand),
+                    })
+                  }
+                  className="inline-flex min-h-8 items-center gap-2 border border-secondary bg-secondary px-3 text-[11px] font-semibold text-secondary-foreground"
+                >
+                  {selectedBrand}
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              ))}
+              {selectedColors.map((selectedColor) => (
+                <button
+                  key={selectedColor}
+                  type="button"
+                  onClick={() =>
+                    patchFilters({
+                      colors: selectedColors.filter((item) => item !== selectedColor),
+                    })
+                  }
+                  className="inline-flex min-h-8 items-center gap-2 border border-secondary bg-secondary px-3 text-[11px] font-semibold text-secondary-foreground"
+                >
+                  {selectedColor}
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              ))}
+              {savedOnly ? (
+                <button
+                  type="button"
+                  onClick={() => patchFilters({ savedOnly: false })}
+                  className="inline-flex min-h-8 items-center gap-2 border border-secondary bg-secondary px-3 text-[11px] font-semibold text-secondary-foreground"
+                >
+                  Saved items<span aria-hidden="true">&times;</span>
+                </button>
+              ) : null}
+              {price ? (
+                <button
+                  type="button"
+                  onClick={() => patchFilters({ price: "" })}
+                  className="inline-flex min-h-8 items-center gap-2 border border-secondary bg-secondary px-3 text-[11px] font-semibold text-secondary-foreground"
+                >
+                  {catalogPriceBuckets(products).find((bucket) => bucket.id === price)?.label ??
+                    "Price"}
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() =>
+                  patchFilters({
+                    category: "",
+                    brands: [],
+                    colors: [],
+                    price: "",
+                    savedOnly: false,
+                  })
+                }
+                className="min-h-8 px-2 text-[11px] font-bold uppercase text-ink underline underline-offset-2"
+              >
+                Clear all
+              </button>
+            </div>
+          ) : null}
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
             <div className="flex items-center gap-2">

@@ -383,16 +383,6 @@ function OrderDetailPage() {
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label className="text-xs uppercase tracking-wide text-muted-foreground">
-                  Country
-                </Label>
-                {editing ? (
-                  <Input value={country} onChange={(e) => setCountry(e.target.value)} />
-                ) : (
-                  <p className="font-sans text-sm text-ink">{order.country}</p>
-                )}
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label className="text-xs uppercase tracking-wide text-muted-foreground">
                   Delivery notes
                 </Label>
                 {editing ? (

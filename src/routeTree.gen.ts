@@ -23,6 +23,7 @@ import { Route as ProductIdRouteImport } from './routes/product.$id'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_authenticated/admin/categories'
 import { Route as AuthenticatedAdminLandingRouteImport } from './routes/_authenticated/admin/landing'
+import { Route as AuthenticatedAdminMediaRouteImport } from './routes/_authenticated/admin/media'
 import { Route as AuthenticatedAdminMenuRouteImport } from './routes/_authenticated/admin/menu'
 import { Route as AuthenticatedAdminPopupRouteImport } from './routes/_authenticated/admin/popup'
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin/products'
@@ -38,6 +39,7 @@ import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiAuthRegisterRouteImport } from './routes/api/auth/register'
 import { Route as ApiAuthSessionRouteImport } from './routes/api/auth/session'
 import { Route as ApiAuthUpgradeRouteImport } from './routes/api/auth/upgrade'
+import { Route as ApiMediaIdRouteImport } from './routes/api/media/$id'
 import { Route as ApiMobileBootstrapRouteImport } from './routes/api/mobile/bootstrap'
 import { Route as ApiMobileCategoriesRouteImport } from './routes/api/mobile/categories'
 import { Route as ApiMobileNewsletterRouteImport } from './routes/api/mobile/newsletter'
@@ -127,6 +129,11 @@ const AuthenticatedAdminLandingRoute =
     path: '/landing',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminMediaRoute = AuthenticatedAdminMediaRouteImport.update({
+  id: '/media',
+  path: '/media',
+  getParentRoute: () => AuthenticatedAdminRouteRoute,
+} as any)
 const AuthenticatedAdminMenuRoute = AuthenticatedAdminMenuRouteImport.update({
   id: '/menu',
   path: '/menu',
@@ -203,6 +210,11 @@ const ApiAuthSessionRoute = ApiAuthSessionRouteImport.update({
 const ApiAuthUpgradeRoute = ApiAuthUpgradeRouteImport.update({
   id: '/api/auth/upgrade',
   path: '/api/auth/upgrade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMediaIdRoute = ApiMediaIdRouteImport.update({
+  id: '/api/media/$id',
+  path: '/api/media/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMobileBootstrapRoute = ApiMobileBootstrapRouteImport.update({
@@ -310,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/product/$id': typeof ProductIdRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/admin/landing': typeof AuthenticatedAdminLandingRoute
+  '/admin/media': typeof AuthenticatedAdminMediaRoute
   '/admin/menu': typeof AuthenticatedAdminMenuRoute
   '/admin/popup': typeof AuthenticatedAdminPopupRoute
   '/admin/products': typeof AuthenticatedAdminProductsRoute
@@ -324,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
   '/api/auth/upgrade': typeof ApiAuthUpgradeRoute
+  '/api/media/$id': typeof ApiMediaIdRoute
   '/api/mobile/bootstrap': typeof ApiMobileBootstrapRoute
   '/api/mobile/categories': typeof ApiMobileCategoriesRoute
   '/api/mobile/newsletter': typeof ApiMobileNewsletterRoute
@@ -356,6 +370,7 @@ export interface FileRoutesByTo {
   '/product/$id': typeof ProductIdRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/admin/landing': typeof AuthenticatedAdminLandingRoute
+  '/admin/media': typeof AuthenticatedAdminMediaRoute
   '/admin/menu': typeof AuthenticatedAdminMenuRoute
   '/admin/popup': typeof AuthenticatedAdminPopupRoute
   '/admin/products': typeof AuthenticatedAdminProductsRoute
@@ -370,6 +385,7 @@ export interface FileRoutesByTo {
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
   '/api/auth/upgrade': typeof ApiAuthUpgradeRoute
+  '/api/media/$id': typeof ApiMediaIdRoute
   '/api/mobile/bootstrap': typeof ApiMobileBootstrapRoute
   '/api/mobile/categories': typeof ApiMobileCategoriesRoute
   '/api/mobile/newsletter': typeof ApiMobileNewsletterRoute
@@ -406,6 +422,7 @@ export interface FileRoutesById {
   '/product/$id': typeof ProductIdRoute
   '/_authenticated/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/_authenticated/admin/landing': typeof AuthenticatedAdminLandingRoute
+  '/_authenticated/admin/media': typeof AuthenticatedAdminMediaRoute
   '/_authenticated/admin/menu': typeof AuthenticatedAdminMenuRoute
   '/_authenticated/admin/popup': typeof AuthenticatedAdminPopupRoute
   '/_authenticated/admin/products': typeof AuthenticatedAdminProductsRoute
@@ -420,6 +437,7 @@ export interface FileRoutesById {
   '/api/auth/register': typeof ApiAuthRegisterRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
   '/api/auth/upgrade': typeof ApiAuthUpgradeRoute
+  '/api/media/$id': typeof ApiMediaIdRoute
   '/api/mobile/bootstrap': typeof ApiMobileBootstrapRoute
   '/api/mobile/categories': typeof ApiMobileCategoriesRoute
   '/api/mobile/newsletter': typeof ApiMobileNewsletterRoute
@@ -455,6 +473,7 @@ export interface FileRouteTypes {
     | '/product/$id'
     | '/admin/categories'
     | '/admin/landing'
+    | '/admin/media'
     | '/admin/menu'
     | '/admin/popup'
     | '/admin/products'
@@ -469,6 +488,7 @@ export interface FileRouteTypes {
     | '/api/auth/register'
     | '/api/auth/session'
     | '/api/auth/upgrade'
+    | '/api/media/$id'
     | '/api/mobile/bootstrap'
     | '/api/mobile/categories'
     | '/api/mobile/newsletter'
@@ -501,6 +521,7 @@ export interface FileRouteTypes {
     | '/product/$id'
     | '/admin/categories'
     | '/admin/landing'
+    | '/admin/media'
     | '/admin/menu'
     | '/admin/popup'
     | '/admin/products'
@@ -515,6 +536,7 @@ export interface FileRouteTypes {
     | '/api/auth/register'
     | '/api/auth/session'
     | '/api/auth/upgrade'
+    | '/api/media/$id'
     | '/api/mobile/bootstrap'
     | '/api/mobile/categories'
     | '/api/mobile/newsletter'
@@ -550,6 +572,7 @@ export interface FileRouteTypes {
     | '/product/$id'
     | '/_authenticated/admin/categories'
     | '/_authenticated/admin/landing'
+    | '/_authenticated/admin/media'
     | '/_authenticated/admin/menu'
     | '/_authenticated/admin/popup'
     | '/_authenticated/admin/products'
@@ -564,6 +587,7 @@ export interface FileRouteTypes {
     | '/api/auth/register'
     | '/api/auth/session'
     | '/api/auth/upgrade'
+    | '/api/media/$id'
     | '/api/mobile/bootstrap'
     | '/api/mobile/categories'
     | '/api/mobile/newsletter'
@@ -603,6 +627,7 @@ export interface RootRouteChildren {
   ApiAuthRegisterRoute: typeof ApiAuthRegisterRoute
   ApiAuthSessionRoute: typeof ApiAuthSessionRoute
   ApiAuthUpgradeRoute: typeof ApiAuthUpgradeRoute
+  ApiMediaIdRoute: typeof ApiMediaIdRoute
   ApiMobileBootstrapRoute: typeof ApiMobileBootstrapRoute
   ApiMobileCategoriesRoute: typeof ApiMobileCategoriesRoute
   ApiMobileNewsletterRoute: typeof ApiMobileNewsletterRoute
@@ -721,6 +746,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminLandingRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/media': {
+      id: '/_authenticated/admin/media'
+      path: '/media'
+      fullPath: '/admin/media'
+      preLoaderRoute: typeof AuthenticatedAdminMediaRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/menu': {
       id: '/_authenticated/admin/menu'
       path: '/menu'
@@ -824,6 +856,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/upgrade'
       fullPath: '/api/auth/upgrade'
       preLoaderRoute: typeof ApiAuthUpgradeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/media/$id': {
+      id: '/api/media/$id'
+      path: '/api/media/$id'
+      fullPath: '/api/media/$id'
+      preLoaderRoute: typeof ApiMediaIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mobile/bootstrap': {
@@ -958,6 +997,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminCategoriesRoute: typeof AuthenticatedAdminCategoriesRoute
   AuthenticatedAdminLandingRoute: typeof AuthenticatedAdminLandingRoute
+  AuthenticatedAdminMediaRoute: typeof AuthenticatedAdminMediaRoute
   AuthenticatedAdminMenuRoute: typeof AuthenticatedAdminMenuRoute
   AuthenticatedAdminPopupRoute: typeof AuthenticatedAdminPopupRoute
   AuthenticatedAdminProductsRoute: typeof AuthenticatedAdminProductsRoute
@@ -974,6 +1014,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
   {
     AuthenticatedAdminCategoriesRoute: AuthenticatedAdminCategoriesRoute,
     AuthenticatedAdminLandingRoute: AuthenticatedAdminLandingRoute,
+    AuthenticatedAdminMediaRoute: AuthenticatedAdminMediaRoute,
     AuthenticatedAdminMenuRoute: AuthenticatedAdminMenuRoute,
     AuthenticatedAdminPopupRoute: AuthenticatedAdminPopupRoute,
     AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
@@ -1033,6 +1074,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthRegisterRoute: ApiAuthRegisterRoute,
   ApiAuthSessionRoute: ApiAuthSessionRoute,
   ApiAuthUpgradeRoute: ApiAuthUpgradeRoute,
+  ApiMediaIdRoute: ApiMediaIdRoute,
   ApiMobileBootstrapRoute: ApiMobileBootstrapRoute,
   ApiMobileCategoriesRoute: ApiMobileCategoriesRoute,
   ApiMobileNewsletterRoute: ApiMobileNewsletterRoute,

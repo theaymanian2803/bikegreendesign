@@ -7,6 +7,7 @@ import { listCatalogCategories, listCatalogProducts } from "@/integrations/turso
 import { getLandingSections, getPromoPopup } from "@/integrations/turso/landing.functions";
 import { listApprovedReviews } from "@/integrations/turso/reviews.functions";
 import { getSettings } from "@/lib/settings.functions";
+import { defaultStoreSettings } from "@/lib/store-settings";
 import { resolveHomeSource } from "@/lib/home-source";
 import { safeLoad } from "@/lib/safe-load";
 
@@ -18,16 +19,7 @@ export const Route = createFileRoute("/")({
       safeLoad([], () => listApprovedReviews({ data: 6 })),
       safeLoad([], () => getLandingSections()),
       safeLoad(null, () => getPromoPopup()),
-      safeLoad(
-        {
-          freeShippingThresholdCents: 0,
-          flatShippingCents: 0,
-          storeEmail: "",
-          storePhone: "",
-          homeSource: "static",
-        },
-        () => getSettings(),
-      ),
+      safeLoad(defaultStoreSettings, () => getSettings()),
     ]);
     return {
       products,

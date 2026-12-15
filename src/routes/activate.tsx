@@ -73,9 +73,11 @@ function ActivatePage() {
             your store
           </h1>
           <p className="mt-5 text-[17px] leading-[1.7] text-[#171A17]/80">
-            {status.licensed
-              ? `This store is already activated for ${status.domain}. You can replace the key below.`
-              : "Paste the product key from your purchase to activate this domain. The store and admin stay available while you decide."}
+            {status.mode === "disabled"
+              ? "License enforcement is disabled for this install. The store is fully editable and no key is needed."
+              : status.licensed
+                ? `This store is already activated for ${status.domain}. You can replace the key below.`
+                : "Paste the product key from your purchase to activate this domain. The store and admin stay available while you decide."}
           </p>
           <dl className="mt-8 max-w-[420px] text-[15px]">
             <div className="grid grid-cols-[104px_1fr] gap-4">
@@ -91,7 +93,11 @@ function ActivatePage() {
                 Status
               </dt>
               <dd className="border-t border-[#171A17]/15 py-3 text-[#171A17]/80">
-                {status.licensed ? "Activated" : "Not activated"}
+                {status.mode === "disabled"
+                  ? "Not required"
+                  : status.licensed
+                    ? "Activated"
+                    : "Not activated"}
               </dd>
             </div>
           </dl>
@@ -107,40 +113,50 @@ function ActivatePage() {
             Add your product key
           </h2>
 
-          <form onSubmit={submit} data-tour="license-form" className="mt-7 space-y-5">
-            <div data-tour="license-key">
-              <label
-                htmlFor="license-key"
-                className="font-spec text-[10px] uppercase tracking-[0.16em] text-[#171A17]/65"
+          {status.mode === "disabled" ? (
+            <p className="mt-7 border border-[#171A17]/15 bg-white/40 px-4 py-4 text-sm leading-6">
+              No product key is needed for this install.
+            </p>
+          ) : (
+            <form onSubmit={submit} data-tour="license-form" className="mt-7 space-y-5">
+              <div data-tour="license-key">
+                <label
+                  htmlFor="license-key"
+                  className="font-spec text-[10px] uppercase tracking-[0.16em] text-[#171A17]/65"
+                >
+                  Product key
+                </label>
+                <input
+                  id="license-key"
+                  value={key}
+                  onChange={(event) => setKey(event.target.value)}
+                  placeholder="PATHWAY-XXXX-XXXX-XXXX"
+                  autoComplete="off"
+                  required
+                  className="mt-2 h-12 w-full border border-[#171A17]/30 bg-transparent px-3 font-spec text-[14px] tracking-[0.08em] text-[#171A17] outline-none transition-colors placeholder:text-[#171A17]/45 focus:border-[#171A17]"
+                />
+              </div>
+
+              {error ? (
+                <p className="border border-[#FF4D00]/40 bg-[#FF4D00]/10 px-3 py-2.5 text-[14px] text-[#171A17]">
+                  {error}
+                </p>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={busy || !key.trim()}
+                className="flex h-14 w-full items-center justify-center gap-2 bg-[#FF4D00] font-spec text-[13px] font-bold uppercase tracking-[0.12em] text-[#171A17] transition-colors hover:bg-[#171A17] hover:text-[#E9EAE4] disabled:opacity-50"
               >
-                Product key
-              </label>
-              <input
-                id="license-key"
-                value={key}
-                onChange={(event) => setKey(event.target.value)}
-                placeholder="PATHWAY-XXXX-XXXX-XXXX"
-                autoComplete="off"
-                required
-                className="mt-2 h-12 w-full border border-[#171A17]/30 bg-transparent px-3 font-spec text-[14px] tracking-[0.08em] text-[#171A17] outline-none transition-colors placeholder:text-[#171A17]/45 focus:border-[#171A17]"
-              />
-            </div>
-
-            {error ? (
-              <p className="border border-[#FF4D00]/40 bg-[#FF4D00]/10 px-3 py-2.5 text-[14px] text-[#171A17]">
-                {error}
-              </p>
-            ) : null}
-
-            <button
-              type="submit"
-              disabled={busy || !key.trim()}
-              className="flex h-14 w-full items-center justify-center gap-2 bg-[#FF4D00] font-spec text-[13px] font-bold uppercase tracking-[0.12em] text-[#171A17] transition-colors hover:bg-[#171A17] hover:text-[#E9EAE4] disabled:opacity-50"
-            >
-              {busy ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
-              {busy ? "Activating…" : "Activate"}
-            </button>
-          </form>
+                {busy ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <KeyRound className="size-4" />
+                )}
+                {busy ? "Activating…" : "Activate"}
+              </button>
+            </form>
+          )}
 
           <p className="mt-5 font-spec text-[10px] uppercase tracking-[0.14em] text-[#171A17]/55">
             Domain: {status.domain}

@@ -25,6 +25,24 @@ describe("checkout payload", () => {
     expect(placeOrderSchema.safeParse(payload).success).toBe(true);
   });
 
+  it("accepts a local order with no email and no country", () => {
+    const payload = {
+      firstName: "Ada",
+      lastName: "Lovelace",
+      email: "",
+      phone: "5550001111",
+      address: "1 Test Street",
+      city: "Testville",
+      postcode: "00000",
+      items: [{ id: "mtb-derailleur", name: "MTB Mech Derailleur", price: 280, qty: 1 }],
+    };
+
+    const parsed = placeOrderSchema.safeParse(payload);
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.data.email).toBe("");
+  });
+
   it("rejects a cart line that lost its product id", () => {
     const payload = {
       firstName: "Ada",

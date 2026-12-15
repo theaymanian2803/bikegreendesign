@@ -215,11 +215,77 @@
 .site-section {
   padding-block: clamp(3.75rem, 7vw, 6.5rem);
 }
+.pathway-announcement {
+  background: var(--pathway-announcement-bg, var(--color-secondary));
+  color: var(--pathway-announcement-text, var(--color-secondary-foreground));
+}
+.pathway-header-bar {
+  background-color: var(--pathway-header-bg, var(--color-background));
+}
+.header-nav-link {
+  color: var(--pathway-nav-text, var(--color-ink));
+  font-family: var(--pathway-nav-font, var(--font-sans));
+  font-size: var(--pathway-nav-size, 12px);
+  letter-spacing: var(--pathway-nav-tracking, 0.09em);
+  text-transform: var(--pathway-nav-case, uppercase);
+}
+.header-nav-link:hover,
+.header-nav-link[data-status="active"],
+.header-nav-link[aria-expanded="true"] {
+  color: var(--pathway-nav-active, var(--color-primary));
+}
+.pathway-brand-mark {
+  background-color: var(--pathway-logo-color, var(--color-primary));
+}
+.pathway-brand-wordmark {
+  color: var(--pathway-logo-color, var(--color-ink));
+  font-size: var(--pathway-logo-size, 21px);
+}
+.pathway-header-icons > * svg,
+.pathway-header-bar button > svg {
+  color: var(--pathway-icon-color, var(--color-ink));
+  width: var(--pathway-icon-size, 18px);
+  height: var(--pathway-icon-size, 18px);
+}
+.header-mega-panel {
+  background: var(--pathway-mega-bg, var(--color-background));
+  color: var(--pathway-mega-text, var(--color-ink));
+}
+.header-mega-panel[data-panel-width="fit"] {
+  width: max-content;
+  max-width: calc(100vw - 48px);
+}
+.header-mega-panel[data-panel-width="full"] {
+  width: min(1280px, calc(100vw - 32px));
+}
+.header-mega-panel .header-mega-featured {
+  background: color-mix(
+    in oklab,
+    var(--pathway-mega-bg, var(--color-background)) 92%,
+    var(--color-ink)
+  );
+}
+.header-mega-panel h3,
+.header-mega-panel a,
+.header-mega-panel .text-ink {
+  color: var(--pathway-mega-text, var(--color-ink));
+}
+.header-mega-panel a:hover {
+  color: var(--pathway-nav-active, var(--color-primary));
+}
 .site-header-shadow {
   box-shadow: 0 14px 35px -32px rgb(25 44 34 / 45%);
 }
 .product-photo {
   background: var(--color-surface);
+}
+.admin-shell {
+  --muted-foreground: oklch(0.35 0.025 151);
+}
+.admin-shell .admin-nav-link[data-status="active"] {
+  background-color: var(--color-foreground);
+  border-color: var(--color-foreground);
+  color: var(--color-background);
 }
 .admin-panel {
   background: var(--color-card);

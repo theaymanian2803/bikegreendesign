@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAdminWriteGuard } from "@/hooks/use-admin-write-guard";
+import { HeaderAppearanceEditor } from "@/components/admin/HeaderAppearanceEditor";
+import { ImageField } from "@/components/admin/ImageField";
 
 export const Route = createFileRoute("/_authenticated/admin/menu")({
   head: () => ({
@@ -235,6 +237,10 @@ function AdminPage() {
         </Button>
       </header>
 
+      <div className="mt-8">
+        <HeaderAppearanceEditor />
+      </div>
+
       <div className="mt-8 flex flex-wrap gap-2">
         {menus.map((m) => (
           <button
@@ -271,20 +277,20 @@ function AdminPage() {
                 value={menu.products_title}
                 onChange={(v) => patchMenu({ products_title: v })}
               />
-              <Field
-                label="Left banner image URL"
+              <ImageField
+                label="Left banner image"
                 value={menu.left_banner_image ?? ""}
-                onChange={(v) => patchMenu({ left_banner_image: v })}
+                onChange={(v) => patchMenu({ left_banner_image: v || null })}
               />
               <Field
                 label="Left banner alt"
                 value={menu.left_banner_alt ?? ""}
                 onChange={(v) => patchMenu({ left_banner_alt: v })}
               />
-              <Field
-                label="Right banner image URL"
+              <ImageField
+                label="Right banner image"
                 value={menu.right_banner_image ?? ""}
-                onChange={(v) => patchMenu({ right_banner_image: v })}
+                onChange={(v) => patchMenu({ right_banner_image: v || null })}
               />
               <Field
                 label="Right banner alt"
@@ -320,8 +326,8 @@ function AdminPage() {
                         )
                       }
                     />
-                    <Field
-                      label="Image URL"
+                    <ImageField
+                      label="Image"
                       value={c.image_url}
                       placeholder="/menu/p-helmet-red.jpg"
                       onChange={(v) =>
@@ -407,8 +413,8 @@ function AdminPage() {
                         )
                       }
                     />
-                    <Field
-                      label="Image URL"
+                    <ImageField
+                      label="Image"
                       value={p.image_url}
                       placeholder="/menu/p-stem.jpg"
                       onChange={(v) =>

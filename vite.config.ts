@@ -25,13 +25,25 @@ export default defineConfig(async (env) => {
   // Nitro builds the SSR server for production. Cloudflare Workers is the default target.
   if (env.command === "build") {
     const { nitro } = await import("nitro/vite");
-    plugins.push(nitro({ defaultPreset: "cloudflare-module" }));
+    plugins.push(
+      nitro({
+        defaultPreset:
+          process.env["NITRO_PRESET"] ?? (process.env["VERCEL"] ? "vercel" : "cloudflare-module"),
+      }),
+    );
   }
 
   return {
     plugins,
     resolve: {
-      alias: { "@": `${process.cwd()}/src` },
+      // Vercel's Linux runtime cannot load the Windows native binary that ships
+      // with the node libsql client; the HTTP client needs no native module.
+      alias: [
+        ...(process.env["NITRO_PRESET"] === "vercel" || process.env["VERCEL"]
+          ? [{ find: /^@libsql\/client$/, replacement: "@libsql/client/web" }]
+          : []),
+        { find: "@", replacement: `${process.cwd()}/src` },
+      ],
       dedupe: [
         "react",
         "react-dom",
@@ -54,9 +66,10 @@ export default defineConfig(async (env) => {
     server: {
       host: "::",
       port: 8080,
-      // Fail loudly instead of silently moving to 8081, 8082 … and leaving the
-      // browser pointed at a stale server on the expected port.
-      strictPort: true,
+      // Fall forward to the next free port (8081, 8082, …) when another store
+      // already holds 8080, rather than refusing to start. Note: APP_URL in
+      // .env stays pinned to 8080, so auth links need it updated when shifted.
+      strictPort: false,
     },
   };
 });

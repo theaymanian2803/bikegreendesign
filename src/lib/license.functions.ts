@@ -13,7 +13,8 @@ export const activateLicense = createServerFn({ method: "POST" })
     z.object({ key: z.string().trim().min(1, "Enter your product key") }).parse(input),
   )
   .handler(async ({ data }) => {
-    if (process.env["LICENSE_DISABLED"] === "1") {
+    const { isLicenseConfigured } = await import("@/lib/license-token");
+    if (process.env["LICENSE_DISABLED"] === "1" || !isLicenseConfigured(process.env)) {
       return { licensed: true as const, mode: "disabled" as const };
     }
 
@@ -43,7 +44,8 @@ export const activateLicense = createServerFn({ method: "POST" })
   });
 
 export const heartbeatLicense = createServerFn({ method: "POST" }).handler(async () => {
-  if (process.env["LICENSE_DISABLED"] === "1") {
+  const { isLicenseConfigured } = await import("@/lib/license-token");
+  if (process.env["LICENSE_DISABLED"] === "1" || !isLicenseConfigured(process.env)) {
     return { licensed: true as const, mode: "disabled" as const };
   }
 

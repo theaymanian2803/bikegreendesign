@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { KeyRound, RotateCcw, X } from "lucide-react";
 
 import { useLicense } from "@/hooks/use-license";
-import { useSessionUser } from "@/hooks/use-session-user";
+
 import { restartOnboarding } from "@/lib/onboarding";
 import {
   DEMO_BANNER_RESTORE_EVENT,
@@ -18,7 +18,6 @@ export function DemoBanner() {
   const [mounted, setMounted] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const { status } = useLicense();
-  const { data: user } = useSessionUser();
 
   useEffect(() => {
     setMounted(true);
@@ -28,34 +27,23 @@ export function DemoBanner() {
     return () => window.removeEventListener(DEMO_BANNER_RESTORE_EVENT, onRestore);
   }, []);
 
-  if (!mounted || dismissed || !status?.demoMode) return null;
-
-  const licensed = Boolean(status?.licensed);
-  const isOwner = Boolean(user?.isAdmin);
+  if (!mounted || dismissed || !status || (status.licensed && status.graceDaysLeft === undefined))
+    return null;
 
   return (
     <div className="bg-[#171A17] px-5 py-2 text-[#E9EAE4] md:px-10">
       <div className="mx-auto flex max-w-[1440px] flex-col gap-1.5 font-spec text-[9px] uppercase tracking-[0.14em] sm:flex-row sm:items-center sm:gap-6 sm:text-[10px]">
         <div className="flex min-w-0 items-start gap-2.5 sm:flex-1 sm:items-center">
           <KeyRound className="mt-px size-3.5 shrink-0 text-[#FF4D00] sm:mt-0" />
-          <span className="min-w-0 flex-1 leading-[1.6] text-[#E9EAE4]/80">
-            {licensed
-              ? "Demo store â€” licensed. "
-              : "Demo store â€” explore freely, activate your key when you're ready. "}
-            {isOwner
-              ? "You are signed in as an admin."
-              : licensed
-                ? "The first sign-in on this store becomes the owner."
-                : ""}
-          </span>
+          <span className="min-w-0 flex-1 leading-[1.6] text-[#E9EAE4]/80">{status.message}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:shrink-0">
           <Link
-            to={licensed ? "/admin" : "/activate"}
+            to="/activate"
             className="inline-flex h-7 shrink-0 items-center bg-[#FF4D00] px-2.5 font-spec text-[9px] font-bold uppercase tracking-[0.12em] text-[#171A17] transition-colors hover:bg-[#E9EAE4] active:translate-y-px sm:h-8 sm:px-3 sm:text-[10px]"
           >
-            {licensed ? "Open admin" : "Activate"}
+            {status.graceDaysLeft === undefined ? "Activate" : "Renew license"}
           </Link>
           <button type="button" onClick={restartOnboarding} className={BAR_BUTTON}>
             <RotateCcw className="size-3" /> Take the tour

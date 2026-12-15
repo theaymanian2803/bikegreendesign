@@ -15,6 +15,7 @@ import { useAdminWriteGuard } from "@/hooks/use-admin-write-guard";
 import { restartOnboarding } from "@/lib/onboarding";
 import { restoreDemoBanner } from "@/lib/demo-banner";
 import { Button } from "@/components/ui/button";
+import { R2StorageSettings } from "@/components/admin/R2StorageSettings";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -228,12 +229,16 @@ function SettingsPage() {
         </section>
       </div>
 
+      <R2StorageSettings />
+
       <section data-tour="admin-license" className="mt-6 rounded-lg border border-border p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-lg font-bold text-ink">License</h2>
             <p className="mt-1 font-sans text-xs text-muted-foreground">
-              The admin is locked until this domain is activated with a product key.
+              {license?.mode === "disabled"
+                ? "Licensing is disabled; this store is fully editable."
+                : "Admin writes require this domain to be activated with a product key."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -253,7 +258,11 @@ function SettingsPage() {
             <div className="flex justify-between gap-4">
               <dt className="text-muted-foreground">Status</dt>
               <dd className="font-semibold text-ink">
-                {license.licensed ? "Active" : "Not activated"}
+                {license.mode === "disabled"
+                  ? "Not required"
+                  : license.licensed
+                    ? "Active"
+                    : "Not activated"}
               </dd>
             </div>
             <div className="flex justify-between gap-4">

@@ -19,12 +19,19 @@ const orderItemSchema = z.object({
 export const placeOrderSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(60),
   lastName: z.string().trim().min(1, "Last name is required").max(60),
-  email: z.string().trim().email("Enter a valid email address").max(255),
+  email: z
+    .string()
+    .trim()
+    .max(255)
+    .refine(
+      (value) => value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+      "Enter a valid email address",
+    )
+    .default(""),
   phone: z.string().trim().min(6, "Enter a valid phone number").max(30),
   address: z.string().trim().min(1, "Street address is required").max(200),
   city: z.string().trim().min(1, "City is required").max(80),
   postcode: z.string().trim().min(1, "Postal code is required").max(20),
-  country: z.string().trim().min(1, "Country is required").max(80),
   notes: z.string().trim().max(500).optional(),
   items: z.array(orderItemSchema).min(1),
 });
@@ -38,7 +45,7 @@ const updateOrderSchema = z.object({
   address: z.string().trim().min(1).max(200),
   city: z.string().trim().min(1).max(80),
   postcode: z.string().trim().min(1).max(20),
-  country: z.string().trim().min(1).max(80),
+  country: z.string().trim().max(80).default(""),
   notes: z.string().trim().max(500).nullable(),
   items: z.array(orderItemSchema).min(1),
 });
@@ -118,6 +125,8 @@ export const placeOrder = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .validator((input) => placeOrderSchema.parse(input))
   .handler(async ({ data, context }) => {
+    const { assertCheckoutOpen } = await import("@/integrations/turso/license.server");
+    await assertCheckoutOpen();
     const { getTurso } = await turso();
     const client = getTurso();
 
@@ -143,7 +152,7 @@ export const placeOrder = createServerFn({ method: "POST" })
             data.address,
             data.city,
             data.postcode,
-            data.country,
+            "",
             data.notes || null,
             subtotalCents,
             shippingCents,

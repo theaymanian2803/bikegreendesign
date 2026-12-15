@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createFileRoute, Link, Outlet, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   ExternalLink,
+  Image as ImageIcon,
   LayoutDashboard,
   LayoutTemplate,
   ListChecks,
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   { to: "/admin/orders", label: "Orders", icon: ShoppingBag, exact: false },
   { to: "/admin/products", label: "Products", icon: Package, exact: false },
   { to: "/admin/menu", label: "Mega menu", icon: Menu, exact: false },
+  { to: "/admin/media", label: "Media", icon: ImageIcon, exact: false },
   { to: "/admin/categories", label: "Categories", icon: Tags, exact: false },
   { to: "/admin/reviews", label: "Reviews", icon: Star, exact: false },
   { to: "/admin/settings", label: "Settings", icon: Settings2, exact: false },
@@ -42,7 +44,7 @@ const NAV_ITEMS = [
 }>;
 
 const NAV_LINK_CLASS =
-  "flex items-center gap-2 rounded-full px-4 py-2 font-sans text-sm transition-colors";
+  "admin-nav-link flex items-center gap-2 rounded-full px-4 py-2 font-sans text-sm transition-colors";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -90,7 +92,7 @@ function AdminLayout() {
   }, [router]);
 
   return (
-    <div className="container mx-auto px-4 py-10">
+    <div className="admin-shell container mx-auto px-4 py-10">
       <div
         data-tour="admin-dashboard"
         className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4"

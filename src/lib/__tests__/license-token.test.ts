@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { exportJWK, generateKeyPair, importJWK, SignJWT } from "jose";
 
-import { normalizeHost, verifyGrant } from "@/lib/license-token";
+import { isLicenseConfigured, normalizeHost, verifyGrant } from "@/lib/license-token";
 
 async function keypair() {
   const { publicKey, privateKey } = await generateKeyPair("EdDSA", {
@@ -28,6 +28,20 @@ async function sign(privateJwk: string, overrides: Partial<{ domain: string; exp
   return jwt.sign(key);
 }
 
+describe("license configuration", () => {
+  it("leaves installs unlocked unless server and public key are both configured", () => {
+    expect(isLicenseConfigured({})).toBe(false);
+    expect(isLicenseConfigured({ LICENSE_SERVER_URL: "https://license.example" })).toBe(false);
+    expect(isLicenseConfigured({ LICENSE_PUBLIC_KEY: "{}" })).toBe(false);
+    expect(
+      isLicenseConfigured({
+        LICENSE_SERVER_URL: "https://license.example",
+        LICENSE_PUBLIC_KEY: "{}",
+      }),
+    ).toBe(true);
+  });
+});
+
 describe("normalizeHost", () => {
   it("normalizes URLs, ports, case and trailing dots", () => {
     expect(normalizeHost("https://Shop.Example.com:443/path")).toBe("shop.example.com");
@@ -52,10 +66,20 @@ describe("verifyGrant", () => {
     expect(result).toEqual({ ok: false, reason: "domain" });
   });
 
-  it("rejects an expired managed grant", async () => {
+  it("keeps an expired grant editable during the 14-day grace period", async () => {
     const { publicJwk, privateJwk } = await keypair();
-    const token = await sign(privateJwk, { exp: Math.floor(Date.now() / 1000) - 60 });
-    const result = await verifyGrant(token, "shop.example.com", publicJwk);
+    const now = Date.now();
+    const token = await sign(privateJwk, { exp: Math.floor(now / 1000) - 2 * 24 * 60 * 60 });
+    const result = await verifyGrant(token, "shop.example.com", publicJwk, 14, now);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.graceDaysLeft).toBe(12);
+  });
+
+  it("locks an expired grant after the 14-day grace period", async () => {
+    const { publicJwk, privateJwk } = await keypair();
+    const now = Date.now();
+    const token = await sign(privateJwk, { exp: Math.floor(now / 1000) - 15 * 24 * 60 * 60 });
+    const result = await verifyGrant(token, "shop.example.com", publicJwk, 14, now);
     expect(result).toEqual({ ok: false, reason: "expired" });
   });
 
