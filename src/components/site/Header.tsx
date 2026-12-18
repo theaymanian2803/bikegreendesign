@@ -1,5 +1,5 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Bike, ChevronDown, MapPin, Menu, ShoppingBag, UserRound } from "lucide-react";
 
@@ -21,6 +21,28 @@ type HeaderItem = {
   menuKey?: string;
 };
 
+/**
+ * Keep a clicked top-level item closed through the click cooldown and the
+ * destination header's mount guard: the router remounts the header under the
+ * pointer and browsers fire fresh hover/focus events there.
+ */
+const CLICK_HOVER_COOLDOWN_MS = 600;
+const MOUNT_HOVER_GUARD_MS = 250;
+let suppressHover: { id: string; at: number } | null = null;
+
+function hoverIsSuppressed(id: string, mountedAt: number): boolean {
+  if (!suppressHover || suppressHover.id !== id) return false;
+  const now = Date.now();
+  if (
+    now - suppressHover.at >= CLICK_HOVER_COOLDOWN_MS &&
+    now - mountedAt >= MOUNT_HOVER_GUARD_MS
+  ) {
+    suppressHover = null;
+    return false;
+  }
+  return true;
+}
+
 export function Header() {
   const { count } = useCart();
   const { count: favoriteCount } = useFavorites();
@@ -40,6 +62,9 @@ export function Header() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const mountedAtRef = useRef(Date.now());
+  const locationHref = useRouterState({ select: (state) => state.location.href });
 
   useEffect(() => {
     const query = window.matchMedia("(min-width: 1280px)");
@@ -49,6 +74,28 @@ export function Header() {
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
   }, []);
+
+  useEffect(() => {
+    setOpenMenu(null);
+  }, [locationHref]);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    function onPointerDown(event: PointerEvent) {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setOpenMenu(null);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpenMenu(null);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenu]);
   const categories = (navigation?.categories ?? []).filter((category) => category.count > 0);
   const appearance = settings?.headerAppearance ?? defaultHeaderAppearance;
   const megaMenuSettings = settings?.megaMenu ?? defaultMegaMenuSettings;
@@ -96,9 +143,33 @@ export function Header() {
         (openMenu === item.menuKey ? "text-primary" : "text-ink");
     const common = {
       className,
-      onMouseEnter: () => !mobile && setOpenMenu(item.menuKey ?? null),
-      onFocus: () => !mobile && setOpenMenu(item.menuKey ?? null),
-      onClick: () => mobile && setMobileOpen(false),
+      onMouseEnter: () => {
+        if (mobile) return;
+        if (item.menuKey && hoverIsSuppressed(item.menuKey, mountedAtRef.current)) return;
+        setOpenMenu(item.menuKey ?? null);
+      },
+      onMouseLeave: () => {
+        if (
+          item.menuKey &&
+          suppressHover?.id === item.menuKey &&
+          Date.now() - suppressHover.at >= CLICK_HOVER_COOLDOWN_MS
+        ) {
+          suppressHover = null;
+        }
+      },
+      onFocus: () => {
+        if (mobile) return;
+        if (item.menuKey && hoverIsSuppressed(item.menuKey, mountedAtRef.current)) return;
+        setOpenMenu(item.menuKey ?? null);
+      },
+      onClick: () => {
+        if (mobile) {
+          setMobileOpen(false);
+          return;
+        }
+        if (item.menuKey) suppressHover = { id: item.menuKey, at: Date.now() };
+        setOpenMenu(null);
+      },
       "aria-expanded": item.menuKey ? openMenu === item.menuKey : undefined,
     };
     const arrow = item.menuKey ? <ChevronDown className="size-3" /> : null;
@@ -128,6 +199,7 @@ export function Header() {
 
   return (
     <header
+      ref={headerRef}
       className={
         "site-header-shadow relative z-30 w-full " + (appearance.sticky ? "sticky top-0" : "")
       }
